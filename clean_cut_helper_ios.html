@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clean Cut Helper</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Clean Cut">
+
+<style>
+body { font-family: -apple-system, sans-serif; margin: 0; padding: 12px; background: #071b2a; color: #e9f5f0; }
+h1 { font-size: 20px; margin-bottom: 8px; }
+.card { background: rgba(255,255,255,0.03); padding: 12px; border-radius: 12px; margin-bottom: 12px; }
+button { background: #6be0a1; border: none; padding: 8px 12px; border-radius: 12px; color: #042619; cursor: pointer; font-weight: 600; }
+input[type="range"] { width: 100%; }
+input[type="number"], input[type="text"] { width: 100%; padding: 6px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); background: transparent; color: #e9f5f0; margin-top:4px; margin-bottom:8px; }
+.small { font-size: 13px; color: #9fb2c2; }
+.flex { display: flex; justify-content: space-between; align-items: center; }
+</style>
+</head>
+<body>
+
+<h1>Clean Cut Helper</h1>
+<div class="card">
+  <label>Daily Calories: <span id="calVal">1700</span> kcal</label>
+  <input type="range" id="calRange" min="1600" max="1800" step="50" value="1700">
+  <label>Protein (g):</label>
+  <input type="number" id="protein" min="120" max="200" value="155">
+  <button id="genBtn">Generate Plan</button>
+</div>
+
+<div class="card">
+  <div class="flex">
+    <div><strong>Calories:</strong> <span id="calsOut">1700</span> kcal</div>
+    <div><strong>Protein:</strong> <span id="protOut">155</span> g</div>
+    <div><strong>Carbs:</strong> <span id="carbOut">120</span> g</div>
+    <div><strong>Fats:</strong> <span id="fatOut">50</span> g</div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>7-Day Meal Plan</h2>
+  <div id="mealDays"></div>
+</div>
+
+<div class="card">
+  <h2>Training Plan</h2>
+  <div id="trainPlan">
+    <div class="small">Day 1 — Pull / Back: Deadlift 3x5, Bent-over Row 4x6-8, Lat Pulldown 4x6-10, Face Pulls 3x12</div>
+    <div class="small">Day 2 — Legs: Squat 4x6-8, Romanian Deadlift 3x8, Lunges 3x10, Calf Raises 3x15</div>
+    <div class="small">Day 3 — Push: Bench 4x6-8, Overhead Press 3x6-8, Incline DB 3x8-10, Triceps 3x10</div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Shopping List</h2>
+  <ul class="small">
+    <li>Chicken breast/thighs — 2.5–3 kg</li>
+    <li>Eggs — 30</li>
+    <li>Oats — 1 kg</li>
+    <li>Rice/pasta/potatoes — 3–4 kg</li>
+    <li>Frozen vegetables — 2–3 kg</li>
+    <li>Greek yogurt / cottage cheese — 1.5–2 kg</li>
+    <li>Canned tuna — 6–8 cans</li>
+    <li>Peanut butter, spices, olive oil</li>
+  </ul>
+</div>
+
+<script>
+// Sample meals
+const sampleMeals = {
+  breakfast: [
+    {name:"3 whole eggs + 3 egg whites + 2 slices whole wheat bread", protein:35},
+    {name:"200g Greek yogurt + 40g oats + 1 tbsp peanut butter", protein:34},
+    {name:"Overnight oats: 50g oats + 150g yogurt + 1 scoop protein", protein:38},
+    {name:"2 boiled eggs + 1 can tuna + 1 slice bread", protein:40}
+  ],
+  lunch: [
+    {name:"150g chicken + 100g rice + veg", protein:45},
+    {name:"1 can tuna + 2 slices bread + salad", protein:40},
+    {name:"150g turkey mince + 150g potatoes + veg", protein:44}
+  ],
+  dinner: [
+    {name:"150g lean mince + 150g potatoes + veg", protein:45},
+    {name:"150g chicken thigh + 100g rice + veg", protein:42},
+    {name:"Tuna pasta: 1 can tuna + 100g pasta + veg", protein:40}
+  ],
+  snack: [
+    {name:"1 scoop protein shake + banana", protein:25},
+    {name:"100g cottage cheese + fruit", protein:20},
+    {name:"2 boiled eggs + 1 apple", protein:14}
+  ]
+};
+
+// Helpers
+function choose(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+function calcMacros(cal, proteinTarget){
+  const proteinCal = proteinTarget*4;
+  let remaining = cal - proteinCal;
+  if(remaining<200) remaining=200;
+  let carbsCal = Math.round(0.55*remaining);
+  let fatsCal = Math.round(0.45*remaining);
+  return {cal, protein:proteinTarget, carbs:Math.round(carbsCal/4), fats:Math.round(fatsCal/9)};
+}
+
+function renderMeals(){
+  const cal = parseInt(document.getElementById('calRange').value);
+  const protein = parseInt(document.getElementById('protein').value);
+  const mealDays = document.getElementById('mealDays');
+  mealDays.innerHTML = '';
+  for(let d=1; d<=7; d++){
+    const b = choose(sampleMeals.breakfast);
+    const l = choose(sampleMeals.lunch);
+    const di = choose(sampleMeals.dinner);
+    const s = choose(sampleMeals.snack);
+    const div = document.createElement('div');
+    div.className='small';
+    div.style.marginBottom='8px';
+    div.innerHTML=`<strong>Day ${d}</strong><br>
+    Breakfast: ${b.name}<br>
+    Lunch: ${l.name}<br>
+    Dinner: ${di.name}<br>
+    Snack: ${s.name}<br>
+    <em>Est. protein: ${b.protein+l.protein+di.protein+s.protein} g</em>`;
+    mealDays.appendChild(div);
+  }
+}
+
+function updateMacros(){
+  const cal = parseInt(document.getElementById('calRange').value);
+  const protein = parseInt(document.getElementById('protein').value);
+  const macros = calcMacros(cal, protein);
+  document.getElementById('calsOut').innerText = macros.cal;
+  document.getElementById('protOut').innerText = macros.protein;
+  document.getElementById('carbOut').innerText = macros.carbs;
+  document.getElementById('fatOut').innerText = macros.fats;
+  document.getElementById('calVal').innerText = cal;
+}
+
+// Event listeners
+document.getElementById('genBtn').addEventListener('click', ()=>{
+  updateMacros();
+  renderMeals();
+});
+
+document.getElementById('calRange').addEventListener('input', updateMacros);
+document.getElementById('protein').addEventListener('input', updateMacros);
+
+// Initial render
+updateMacros();
+renderMeals();
+</script>
+
+</body>
+</html>
